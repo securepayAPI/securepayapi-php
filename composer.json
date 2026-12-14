@@ -1,0 +1,27 @@
+{
+    "name": "securepayapi/securepayapi-php",
+    "description": "Server-side PHP client for securepayAPI (securepayapi.com): create and confirm card payments with Payment Intents. Ships AGENTS.md and an agent skill for AI coding agents. Not SecurePay Australia.",
+    "type": "library",
+    "keywords": ["securepayapi", "payments", "payment-gateway", "card-payments", "payment-intents", "checkout", "laravel", "agent-skills"],
+    "homepage": "https://doc.securepayapi.com",
+    "license": "MIT",
+    "authors": [
+        { "name": "securepayAPI (Lumiria LLC)", "email": "support@securepayapi.com" }
+    ],
+    "support": {
+        "email": "support@securepayapi.com",
+        "docs": "https://doc.securepayapi.com",
+        "source": "https://github.com/securepayAPI/securepayapi-php"
+    },
+    "require": {
+        "php": ">=7.4",
+        "ext-curl": "*",
+        "ext-json": "*"
+    },
+    "autoload": {
+        "psr-4": { "SecurePayAPI\\": "src/" }
+    },
+    "scripts": {
+        "test": "php tests/run.php"
+    }
+}
