@@ -123,6 +123,16 @@ does not print it.
 - USD only. No public refund API: refunds are made in the merchant dashboard.
 - Live keys come after the account passes review: https://app.securepayapi.com/join
 
+## Moving from another processor
+
+A business whose account was closed by Stripe, Shopify Payments or PayPal may
+apply. It must be registered in the United States, a person reviews every
+application, and approval is not guaranteed.
+
+- What a closure notice means and what happens to held funds:
+  https://doc.securepayapi.com/payment-account-closed
+- What changes in the code: https://doc.securepayapi.com/switch-processor
+
 ## Tests
 
 `php tests/run.php` (the last checks call the live API with a made-up key; set
