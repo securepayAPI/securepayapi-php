@@ -121,7 +121,8 @@ does not print it.
 - Not in this client yet: subscriptions, hosted checkout pages and invoices.
   They are plain HTTPS calls; see https://doc.securepayapi.com.
 - USD only. No public refund API: refunds are made in the merchant dashboard.
-- Live keys come after the account passes review: https://app.securepayapi.com/join
+- API keys, sandbox included, work only after the account passes review:
+  https://app.securepayapi.com/join
 
 ## Moving from another processor
 
