@@ -51,6 +51,8 @@ secret `sp_secret_...` (server only, never ship to the client).
 ## 1. Create the intent (server)
 
 ```js
+if (order.currency !== 'USD') throw new Error('securepayAPI charges USD only');
+// paymentMode ('sandbox' or 'live') comes from configuration, the same in steps 1 and 3
 const r = await fetch('https://checkout.securepayapi.com/api/v1/payment-intents', {
   method: 'POST',
   headers: {
@@ -58,19 +60,30 @@ const r = await fetch('https://checkout.securepayapi.com/api/v1/payment-intents'
     'Content-Type': 'application/json',
   },
   body: JSON.stringify({
-    amount: 2000,            // minor units: 2000 = $20.00
+    amount: order.amount,    // minor units: 2000 = $20.00
     currency: 'USD',         // USD only for the API and widget
     reference: 'order_123',  // optional, read back on the intent
     externalid: 'shop-order-123', // optional, max 128 chars, travels to notify + transaction
     notify_url: 'https://example.com/securepay/notify', // optional, public https host
-    mode: 'live',            // or 'sandbox'; fixed at creation
+    mode: paymentMode,       // fixed at creation; the same keys serve both modes
   }),
 });
+if (!r.ok) throw new Error('intent not created: HTTP ' + r.status);
 const intent = await r.json(); // { id, client_secret, amount, currency, status, mode }
 ```
 
-Store `intent.id` on the order. There is NO idempotency key: a retried POST
-creates a second intent. An intent lives 7 days.
+Store `intent.id` and the `client_secret` on the order; the secret is shown only
+here and is protected like a password. There is NO idempotency key: every POST
+creates another intent. An intent lives 7 days.
+
+- Claim and freeze the order in one transaction BEFORE this call: a second
+  request gets the stored intent, and items, total and currency no longer
+  change. Otherwise a cart edit makes the customer pay an amount the order no
+  longer has.
+- An intent's amount cannot be changed and an intent cannot be cancelled. If the
+  cart must change, make a new order with its own intent and keep checking the
+  old one.
+- If the answer to this call is lost, nothing was charged: create again.
 
 ## 2. Mount the widget (browser)
 
@@ -88,7 +101,8 @@ creates a second intent. An intent lives 7 days.
 
 - The widget only answers pages on the account's registered domains (HTTPS;
   `http://localhost:PORT` must be registered with its port). Elsewhere:
-  `origin_not_allowed`.
+  `origin_not_allowed`. The account's website and its subdomains are
+  registered; securepayAPI adds any other domain on request.
 - `status: 'pending'` means accepted, outcome open: show "being confirmed"
   and never ask for the money again.
 - Do not remove, re-create or navigate away from the widget while a payment
@@ -98,14 +112,34 @@ creates a second intent. An intent lives 7 days.
 
 ```js
 const r = await fetch(
-  'https://checkout.securepayapi.com/api/v1/payment-intents/' + intentId,
+  'https://checkout.securepayapi.com/api/v1/payment-intents/' + order.intentId,
   { headers: { Authorization: 'Bearer ' + process.env.SECUREPAY_SECRET_KEY } });
+if (!r.ok) throw new Error('intent not read: HTTP ' + r.status); // unknown, not unpaid
 const pi = await r.json();
-const paid = pi.status === 'succeeded' && pi.amount === order.amount
-  && pi.currency === 'USD' && pi.mode === 'live';
+const matches = pi.amount === order.amount && order.currency === 'USD'
+  && pi.currency === order.currency && pi.mode === paymentMode;
+
+let result;
+if (pi.status === 'succeeded') result = matches ? 'paid' : 'mismatch';
+else if (pi.status === 'processing') result = 'processing';
+else if (pi.status === 'requires_payment' || pi.status === 'failed') result = 'unpaid';
+else throw new Error('unknown intent status: ' + pi.status); // not unpaid
 ```
 
-`processing` = sent, not final: wait and read again, never charge twice.
+- `paid`: fulfil once.
+- `mismatch`: the payment succeeded but is not the one this order expects. Do
+  not fulfil, alert a person. Treated as `unpaid` it hides a charge.
+- `processing`: sent, not final. Wait and read again, never charge twice.
+- `unpaid`: nothing was charged so far; after a decline the same intent takes
+  another card until `expires_at`.
+
+Run this from three places: the request the page sends after `onSuccess`, the
+`notify_url` handler, and a scheduled job that reads every stored intent whose
+order is still unpaid. The job stops at `paid`, at `mismatch`, or at `unpaid`
+read once more after `expires_at`. An intent still `processing` after
+`expires_at` goes to a person and is read on.
+
+A `sandbox` payment moves no money: never ship goods for it.
 
 ## notify_url (server to server)
 

@@ -39,11 +39,13 @@ processing API itself uses a different, private contract
 2. **Browser**: load `https://checkout.securepayapi.com/sdk/v1/securepay.js`,
    create it with the publishable key (`sp_client_...`) and mount the widget
    with the `client_secret`. The page must be on a domain registered for the
-   account, port included.
+   account, port included: the account's website and its subdomains are;
+   securepayAPI adds any other domain on request.
 3. **Server**: before fulfilling, read the intent back with
    `GET https://checkout.securepayapi.com/api/v1/payment-intents/{id}` and
    fulfil only when `status` is `succeeded`, `amount` and `currency` equal the
-   order, `mode` is `live`, and the `id` is the one you stored.
+   order, `mode` is the one your server is configured for (`live` in
+   production), and the `id` is the one you stored.
 4. **Server**: handle webhooks as described in the webhooks chapter, and keep a
    reconciliation job that reads the transaction.
 
@@ -64,8 +66,13 @@ The handbook states these in full. Never write code that breaks one:
   is how a shopper pays twice.
 - **An intent that reads `processing` means the charge was sent.** Never treat
   it as unpaid, never as paid; read again.
+- **A `succeeded` intent that does not match the order is not "unpaid".** Keep
+  it a separate result: do not fulfil, and alert a person.
 - **One intent per order attempt.** Confirm the id you created, never one the
-  browser hands you.
+  browser hands you. Claim and freeze the order (items, total, currency) in one
+  transaction before you create its intent.
+- **Do not rely on the browser coming back.** Confirm from `notify_url` and from
+  a scheduled job that reads the intents of unpaid orders too.
 - **A subscription is `pending_activation` after payment, never `active`.**
   Grant access only after the agreement reads `active`.
 - **Keys.** `sp_secret_...` lives only on the server. `sp_client_...` is
@@ -100,5 +107,5 @@ work for as done, not done or not applicable.
 
 The same facts as pages: https://doc.securepayapi.com/ (any page as markdown:
 append `.md`). An index for language models:
-https://doc.securepayapi.com/llms.txt. Keys and domains are managed in the
-dashboard: https://app.securepayapi.com/developer.
+https://doc.securepayapi.com/llms.txt. Keys are managed in the dashboard:
+https://app.securepayapi.com/developer.
