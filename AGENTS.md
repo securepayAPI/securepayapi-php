@@ -70,6 +70,7 @@ const r = await fetch('https://checkout.securepayapi.com/api/v1/payment-intents'
 });
 if (!r.ok) throw new Error('intent not created: HTTP ' + r.status);
 const intent = await r.json(); // { id, client_secret, amount, currency, status, mode }
+// no expires_at here: only the read answer in step 3 has it
 ```
 
 Store `intent.id` and the `client_secret` on the order; the secret is shown only
@@ -137,7 +138,8 @@ Run this from three places: the request the page sends after `onSuccess`, the
 `notify_url` handler, and a scheduled job that reads every stored intent whose
 order is still unpaid. The job stops at `paid`, at `mismatch`, or at `unpaid`
 read once more after `expires_at`. An intent still `processing` after
-`expires_at` goes to a person and is read on.
+`expires_at` goes to a person and is read on. Take `expires_at` from this read
+answer: the create answer does not have it.
 
 A `sandbox` payment moves no money: never ship goods for it.
 
