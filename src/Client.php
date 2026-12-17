@@ -13,7 +13,7 @@ namespace SecurePayAPI;
  */
 final class Client
 {
-    public const VERSION = '0.1.0';
+    public const VERSION = '0.1.1';
     public const BASE_URL = 'https://checkout.securepayapi.com';
 
     /** Succeeded, and amount, currency and mode match the order: fulfil once. */
