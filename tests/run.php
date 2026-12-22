@@ -79,8 +79,12 @@ check('create posts to the intents route', $calls[0]['method'] === 'POST' && $ca
 check('create sends the key', in_array('Authorization: Bearer ' . $key, $calls[0]['headers'], true));
 check('create sends the client mode and the fields as given', $calls[0]['body'] === ['amount' => 2000, 'currency' => 'USD', 'externalid' => 'o1', 'mode' => 'sandbox']);
 
-$sp->createPaymentIntent(['amount' => 1, 'currency' => 'USD', 'mode' => 'live']);
-check('an explicit mode on create wins', $calls[1]['body']['mode'] === 'live');
+foreach (['live', 'LIVE', '', 0, false, 'test'] as $other) {
+    check('create never leaves the client mode: ' . var_export($other, true), code(function () use ($sp, $other) { $sp->createPaymentIntent(['amount' => 1, 'currency' => 'USD', 'mode' => $other]); }) === 'mode_mismatch');
+}
+check('...and nothing was sent for them', count($calls) === 1);
+$sp->createPaymentIntent(['amount' => 1, 'currency' => 'USD', 'mode' => 'sandbox']);
+check('the client mode may be repeated', $calls[1]['body']['mode'] === 'sandbox');
 
 $answer = [200, '{"id":"pi_3","externalid":"o3"}'];
 $sp->retrievePaymentIntent('pi_3/../x');

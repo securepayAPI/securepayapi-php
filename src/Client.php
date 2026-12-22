@@ -13,7 +13,7 @@ namespace SecurePayAPI;
  */
 final class Client
 {
-    public const VERSION = '0.1.1';
+    public const VERSION = '0.2.0';
     public const BASE_URL = 'https://checkout.securepayapi.com';
 
     /** Succeeded, and amount, currency and mode match the order: fulfil once. */
@@ -104,7 +104,9 @@ final class Client
     }
 
     /**
-     * Create a payment intent. `mode` is taken from the client unless given.
+     * Create a payment intent in the client's mode. A `mode` in the params may
+     * repeat it; another one is refused, so that nothing passed along with an
+     * order can turn a sandbox client live, or a live one sandbox.
      * There is NO idempotency key: every call creates a new intent, so this
      * method never retries; after a timeout, check your own order first.
      *
@@ -115,10 +117,11 @@ final class Client
     public function createPaymentIntent(array $params): array
     {
         // A `mode` left out or null must not fall through to the API's default
-        // (live): the client's own mode stands unless one is named.
-        if (!isset($params['mode'])) {
-            $params['mode'] = $this->mode;
+        // (live): the client's own mode is always the one sent.
+        if (isset($params['mode']) && $params['mode'] !== $this->mode) {
+            throw new ApiException("This client is in {$this->mode} mode and cannot create an intent in another mode. Create a second client for it.", 0, 'client', 'mode_mismatch');
         }
+        $params['mode'] = $this->mode;
         // An empty PHP array would be sent as a JSON list, which the API
         // refuses for `metadata`: leave an empty one out.
         if (array_key_exists('metadata', $params) && ($params['metadata'] === [] || $params['metadata'] === null)) {
