@@ -120,7 +120,8 @@ does not print it.
   fulfilment check, the notify message.
 - Not in this client yet: subscriptions, hosted checkout pages and invoices.
   They are plain HTTPS calls; see https://doc.securepayapi.com.
-- USD only. No public refund API: refunds are made in the merchant dashboard.
+- USD only.
+- Refunds, full or partial, are made from the server with the secret key: `POST /api/v1/payment-intents/{id}/refund` (https://doc.securepayapi.com/refunds). This client has no refund method yet: call the endpoint directly.
 - API keys, sandbox included, work only after the account passes review:
   https://app.securepayapi.com/join
 

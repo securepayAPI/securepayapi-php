@@ -9,7 +9,8 @@ The full guide is `vendor/securepayapi/securepayapi-php/AGENTS.md`; read it befo
 - `processing` means the charge was sent and is not final: wait and read again, never charge twice.
 - `createPaymentIntent` has no idempotency key: a repeated call creates a second intent.
 - The `notify_url` message is not signed: it is a hint only; always read the intent back before marking an order paid.
-- USD only. There is no refund API: refunds are made in the merchant dashboard.
+- USD only.
+- Refunds, full or partial, are made from the server with the secret key: `POST /api/v1/payment-intents/{id}/refund` (https://doc.securepayapi.com/refunds). This client has no refund method yet: call the endpoint directly.
 - Never log a key, a `client_secret` or card data.
 
 @verbatim
