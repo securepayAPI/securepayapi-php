@@ -83,6 +83,10 @@ The handbook states these in full. Never write code that breaks one:
 - **Webhooks describe the transaction, not the intent.** Verify the signature
   on the raw body with the webhook signing secret (not the API secret), expect
   repeated and out-of-order deliveries, and keep handling events after `PAID`.
+- **Who paid is on the transaction.** The webhook payload has no payer e-mail
+  or name. Read `GET https://app.securepayapi.com/api/v1/transactions/{id}`
+  with the webhook's `id`: `customeremail` and `cardholder` are there (both
+  optional on wallet payments).
 - **`POST /payment-intents` has no idempotency key.** Every call creates a new
   intent; on a timeout, check your own store before creating another.
 
